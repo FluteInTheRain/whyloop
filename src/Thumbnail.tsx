@@ -225,7 +225,7 @@ const Illus = ({ kind, w = 1280, h = 720 }: { kind: "sky" | "bridge"; w?: number
 };
 
 // ---- scenes for the "life metaphor" thumbnails (one full-frame illustration per episode) ----
-const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | "map" | "springs" | "band" | "stall" | "jug" | "traps" | "switch" | "sbend" | "paradox" | "cafe" | "hills" | "corral" | "holdout" | "folds" | "resample" | "shelf" | "cards" | "pegboard" | "leash" | "diamond" | "beam" | "wide"; w?: number; h?: number }) => {
+const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | "map" | "springs" | "band" | "stall" | "jug" | "traps" | "switch" | "sbend" | "paradox" | "cafe" | "hills" | "corral" | "holdout" | "folds" | "resample" | "shelf" | "cards" | "pegboard" | "leash" | "diamond" | "beam" | "wide" | "bend" | "spline"; w?: number; h?: number }) => {
   const r = lcg(11);
   if (kind === "hills") {
     // episode 15: two bell-shaped hills (big cyan = genuine, small red = fake) with a purple fence where they cross (the LDA boundary); few objects, big labels
@@ -994,6 +994,87 @@ const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | 
       </svg>
     );
   }
+  if (kind === "bend") {
+    // episode 25: one set of dots, three ways to bend a line: smooth degree-4 curve (purple), wild degree-12 wire (red), staircase (yellow)
+    const X0 = 640, X1 = 1230;
+    const f = (t: number) => 430 - 150 * Math.sin(t * Math.PI * 1.15) - 40 * t;
+    const px = (t: number) => X0 + t * (X1 - X0);
+    const N = 140;
+    const pts = Array.from({ length: N + 1 }, (_, i) => i / N);
+    const smooth = pts.map((t, i) => `${i ? "L" : "M"} ${px(t).toFixed(1)} ${f(t).toFixed(1)}`).join(" ");
+    const wild = pts.map((t, i) => {
+      const flare = Math.pow(Math.abs(2 * t - 1), 9) * 190 * (t < 0.5 ? -1 : 1);
+      const y = f(t) + 14 * Math.sin(t * 44) + flare;
+      return `${i ? "L" : "M"} ${px(t).toFixed(1)} ${Math.max(130, Math.min(640, y)).toFixed(1)}`;
+    }).join(" ");
+    const steps = 6;
+    let stair = "";
+    for (let k = 0; k < steps; k++) {
+      const a = k / steps, b = (k + 1) / steps, y = f((a + b) / 2);
+      stair += `${k ? "L" : "M"} ${px(a).toFixed(1)} ${y.toFixed(1)} L ${px(b).toFixed(1)} ${y.toFixed(1)} `;
+    }
+    const dots = [0.04, 0.1, 0.17, 0.24, 0.31, 0.38, 0.45, 0.52, 0.6, 0.67, 0.74, 0.81, 0.88, 0.95].map((t, i) => [px(t), f(t) + ((i * 37) % 23) - 11] as [number, number]);
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs>
+          <linearGradient id="bndg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0f1535" /><stop offset="0.6" stopColor="#131c44" /><stop offset="1" stopColor="#0b0f1e" /></linearGradient>
+        </defs>
+        <rect width={w} height={h} fill="url(#bndg)" />
+        <path d="M 625 150 L 625 640 L 1245 640" fill="none" stroke="#6d7fb3" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+        {[250, 350, 450, 550].map((gy) => <line key={gy} x1={630} y1={gy} x2={1240} y2={gy} stroke="#2a3868" strokeWidth={2} strokeDasharray="6 8" />)}
+        <path d={stair} fill="none" stroke="#ffd23f" strokeWidth={7} strokeLinejoin="round" opacity={0.95} />
+        <path d={wild} fill="none" stroke="#ff5c5c" strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={smooth} fill="none" stroke="#a97bff" strokeWidth={11} strokeLinecap="round" />
+        {dots.map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={11} fill="#22d3ee" stroke="#ffffff" strokeWidth={3.5} />)}
+        <rect x={700} y={118} width={150} height={44} rx={12} fill="#162035" stroke="#a97bff" strokeWidth={4} />
+        <text x={775} y={149} textAnchor="middle" fontSize={26} fontWeight={800} fill="#c9a8ff" fontFamily="inherit">degree 4</text>
+        <rect x={1020} y={560} width={200} height={44} rx={12} fill="#2b121c" stroke="#ff5c5c" strokeWidth={4} />
+        <text x={1120} y={591} textAnchor="middle" fontSize={26} fontWeight={800} fill="#ff8f8f" fontFamily="inherit">degree 12?!</text>
+        <rect x={880} y={118} width={140} height={44} rx={12} fill="#2a2410" stroke="#ffd23f" strokeWidth={4} />
+        <text x={950} y={149} textAnchor="middle" fontSize={26} fontWeight={800} fill="#ffd23f" fontFamily="inherit">steps</text>
+      </svg>
+    );
+  }
+  if (kind === "spline") {
+    // episode 26: a drafting spline: a flexible strip held by weights at the knots, data dots around it
+    const X0 = 650, X1 = 1230;
+    const knots = [0, 0.33, 0.66, 1];
+    const ky = [470, 270, 420, 240];
+    const kx = knots.map((t) => X0 + t * (X1 - X0));
+    // piecewise cubic through knots (Catmull-Rom to Bezier)
+    const P = kx.map((x, i) => [x, ky[i]] as [number, number]);
+    let d = `M ${P[0][0]} ${P[0][1]}`;
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)];
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C ${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p2[0]} ${p2[1]}`;
+    }
+    const near = [[690, 500], [740, 430], [790, 360], [850, 300], [905, 250], [960, 262], [1010, 330], [1050, 410], [1095, 450], [1140, 340], [1185, 275], [1225, 250], [700, 455], [1000, 380]] as [number, number][];
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs>
+          <linearGradient id="splg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#0f1535" /><stop offset="0.6" stopColor="#131c44" /><stop offset="1" stopColor="#0b0f1e" /></linearGradient>
+        </defs>
+        <rect width={w} height={h} fill="url(#splg)" />
+        <path d="M 625 150 L 625 640 L 1245 640" fill="none" stroke="#6d7fb3" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+        {kx.map((x, i) => <line key={`k${i}`} x1={x} y1={ky[i]} x2={x} y2={640} stroke="#ffd23f" strokeWidth={4} strokeDasharray="9 9" opacity={0.85} />)}
+        <path d={d} fill="none" stroke="#5b3fb0" strokeWidth={24} strokeLinecap="round" />
+        <path d={d} fill="none" stroke="#a97bff" strokeWidth={14} strokeLinecap="round" />
+        <path d={d} fill="none" stroke="#d9c6ff" strokeWidth={3} strokeLinecap="round" />
+        {near.map(([cx, cy], i) => <circle key={i} cx={cx} cy={cy} r={10} fill="#22d3ee" stroke="#ffffff" strokeWidth={3.5} />)}
+        {kx.map((x, i) => (
+          <g key={`w${i}`}>
+            <line x1={x} y1={ky[i]} x2={x} y2={ky[i] - 62} stroke="#c9ced8" strokeWidth={6} strokeLinecap="round" />
+            <rect x={x - 26} y={ky[i] - 96} width={52} height={36} rx={10} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={4} />
+            <circle cx={x} cy={ky[i]} r={13} fill="#ff5c5c" stroke="#ffffff" strokeWidth={4} />
+          </g>
+        ))}
+        <rect x={880} y={560} width={320} height={46} rx={12} fill="#2a2410" stroke="#ffd23f" strokeWidth={4} />
+        <text x={1040} y={592} textAnchor="middle" fontSize={27} fontWeight={800} fill="#ffd23f" fontFamily="inherit">knots = the weights</text>
+      </svg>
+    );
+  }
   if (kind === "fork") {
     // episode 2: a fork in the road at sunset: the straight readable road vs the winding flexible one
     return (
@@ -1141,12 +1222,12 @@ export const ThumbnailCover = ({ variant = "F", series = "MACHINE LEARNING · 05
   if (variant === "J" || variant === "K" || variant === "S") {
     const mali = brandFont("mali");
     const longest = Math.max(...lines.map((t) => t.length));
-    const budget = ({ fork: 900, darts: 720, paradox: 880, hills: 640, corral: 640, holdout: 640, folds: 640, resample: 640, shelf: 640, cards: 640, pegboard: 640, leash: 560, diamond: 560, beam: 560, wide: 560 } as Record<string, number>)[figure as string] ?? 600;   // text width available before the scene's objects
+    const budget = ({ fork: 900, darts: 720, paradox: 880, hills: 640, corral: 640, holdout: 640, folds: 640, resample: 640, shelf: 640, cards: 640, pegboard: 640, leash: 560, diamond: 560, beam: 560, wide: 560, bend: 560, spline: 560 } as Record<string, number>)[figure as string] ?? 600;   // text width available before the scene's objects
     const fs = Math.min(150, Math.round(budget / (longest * 0.58)));
     const edge = { WebkitTextStroke: "10px #0b0f1a", paintOrder: "stroke fill" as const };
     return (
       <AbsoluteFill style={{ background: "#0b1030", fontFamily: mali, color: C.text }}>
-        {variant === "S" && (figure === "fork" || figure === "exam" || figure === "darts" || figure === "map" || figure === "springs" || figure === "band" || figure === "stall" || figure === "jug" || figure === "traps" || figure === "cafe" || figure === "switch" || figure === "sbend" || figure === "paradox" || figure === "hills" || figure === "corral" || figure === "holdout" || figure === "folds" || figure === "resample" || figure === "shelf" || figure === "cards" || figure === "pegboard" || figure === "leash" || figure === "diamond" || figure === "beam" || figure === "wide") ? <Scene kind={figure} w={1280} h={720} /> : <Illus kind={variant === "J" || figure === "sky" ? "sky" : "bridge"} w={1280} h={720} />}
+        {variant === "S" && (figure === "fork" || figure === "exam" || figure === "darts" || figure === "map" || figure === "springs" || figure === "band" || figure === "stall" || figure === "jug" || figure === "traps" || figure === "cafe" || figure === "switch" || figure === "sbend" || figure === "paradox" || figure === "hills" || figure === "corral" || figure === "holdout" || figure === "folds" || figure === "resample" || figure === "shelf" || figure === "cards" || figure === "pegboard" || figure === "leash" || figure === "diamond" || figure === "beam" || figure === "wide" || figure === "bend" || figure === "spline") ? <Scene kind={figure} w={1280} h={720} /> : <Illus kind={variant === "J" || figure === "sky" ? "sky" : "bridge"} w={1280} h={720} />}
         <div style={{ position: "absolute", left: 60, top: 44, fontSize: 30, fontWeight: 700, letterSpacing: 6, color: C.go, ...edge }}>{series}</div>
         {lines.map((t, i) => (
           <div key={i} style={{ position: "absolute", left: 54, top: 90 + i * fs * 1.02, fontSize: fs, fontWeight: 700, letterSpacing: -fs / 34,
@@ -1182,6 +1263,8 @@ export const ThumbnailCover = ({ variant = "F", series = "MACHINE LEARNING · 05
             diamond: { l: 390, t: 440, z: 190, e: "aha", lk: "right", p: "eureka" },
             beam: { l: 380, t: 440, z: 190, e: "aha", lk: "right", p: "eureka" },
             wide: { l: 375, t: 435, z: 190, e: "wow", lk: "right", p: "right" },
+            bend: { l: 60, t: 440, z: 190, e: "think", lk: "right", p: "right" },
+            spline: { l: 60, t: 440, z: 190, e: "aha", lk: "right", p: "eureka" },
             cards: { l: 70, t: 442, z: 190, e: "think", lk: "right", p: "right" },
             shelf: { l: 70, t: 442, z: 190, e: "think", lk: "right", p: "right" },
             bridge: { l: 1090, t: 460, z: 190, e: "aha", lk: "left", p: "eureka" },
