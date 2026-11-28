@@ -68,5 +68,15 @@
   "validation": "vã li đây sần",
   "fold": "phôn",
   "k-fold": "ca phôn",
-  "leverage": "lê vơ rịch"
+  "leverage": "lê vơ rịch",
+  "PCA": "<en>p c a</en>",
+  "PCR": "<en>p c r</en>",
+  "PLS": "<en>p l s</en>",
+  "PC1": "<en>p c</en> một",
+  "PC2": "<en>p c</en> hai",
+  "PC3": "<en>p c</en> ba",
+  "AIC": "<en>a i c</en>",
+  "BIC": "<en>b i c</en>",
+  "SNP": "<en>s n p</en>",
+  "SNPs": "<en>s n p</en>"
 }

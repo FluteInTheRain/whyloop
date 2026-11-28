@@ -11,7 +11,7 @@ export type ThumbProps = {
   line1?: string; line2?: string; series?: string; caption?: string;
   lines?: string[]; lineSize?: number;   // variant A: big title lines (default: the Vietnamese three-line title)
   tex?: string; texSize?: number;        // variant B headline formula (default f(X)+ε)
-  figure?: "f" | "fits" | "bv" | "u" | "knn" | "sky" | "bridge" | "fork" | "exam" | "darts" | "map" | "springs" | "band" | "stall" | "jug" | "traps" | "switch" | "sbend" | "paradox" | "cafe" | "hills" | "corral" | "holdout" | "folds" | "resample" | "shelf" | "cards";          // picture on the right: episode 1 "f" (data, f, noise), episode 2 "fits" (line, truth, wiggle), episode 4 "bv" (bias, variance, the U)
+  figure?: "f" | "fits" | "bv" | "u" | "knn" | "sky" | "bridge" | "fork" | "exam" | "darts" | "map" | "springs" | "band" | "stall" | "jug" | "traps" | "switch" | "sbend" | "paradox" | "cafe" | "hills" | "corral" | "holdout" | "folds" | "resample" | "shelf" | "cards" | "pegboard" | "leash" | "diamond" | "beam" | "wide";          // picture on the right: episode 1 "f" (data, f, noise), episode 2 "fits" (line, truth, wiggle), episode 4 "bv" (bias, variance, the U)
 };
 
 // deterministic scatter around 2 + 4*sqrt(x), the same picture the lesson builds
@@ -225,7 +225,7 @@ const Illus = ({ kind, w = 1280, h = 720 }: { kind: "sky" | "bridge"; w?: number
 };
 
 // ---- scenes for the "life metaphor" thumbnails (one full-frame illustration per episode) ----
-const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | "map" | "springs" | "band" | "stall" | "jug" | "traps" | "switch" | "sbend" | "paradox" | "cafe" | "hills" | "corral" | "holdout" | "folds" | "resample" | "shelf" | "cards"; w?: number; h?: number }) => {
+const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | "map" | "springs" | "band" | "stall" | "jug" | "traps" | "switch" | "sbend" | "paradox" | "cafe" | "hills" | "corral" | "holdout" | "folds" | "resample" | "shelf" | "cards" | "pegboard" | "leash" | "diamond" | "beam" | "wide"; w?: number; h?: number }) => {
   const r = lcg(11);
   if (kind === "hills") {
     // episode 15: two bell-shaped hills (big cyan = genuine, small red = fake) with a purple fence where they cross (the LDA boundary); few objects, big labels
@@ -428,6 +428,39 @@ const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | 
           <rect width={34} height={34} rx={8} fill="#34d399" stroke="#fff" strokeWidth={4} /><text x={48} y={29} fontSize={36} fontWeight={800} fill="#34d399" stroke="#0b0f1a" strokeWidth={8} paintOrder="stroke" fontFamily="inherit">train</text>
           <rect x={200} width={34} height={34} rx={8} fill="#ffd23f" stroke="#fff" strokeWidth={4} /><text x={248} y={29} fontSize={36} fontWeight={800} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={8} paintOrder="stroke" fontFamily="inherit">test</text>
         </g>
+      </svg>
+    );
+  }
+  if (kind === "pegboard") {
+    // episode 20 (variable selection): the real data idea on one board: the test-error U curve over the number of variables
+    // (lowest at 3) above ten named variable tags; only the true three (Sleep, Practice, Attendance) are ticked, the rest are faded
+    const names = ["Sleep", "Practice", "Attend.", "Coffee", "Music", "Steps", "Screen", "Siblings", "Shoes", "Breakfast"];
+    const test = [142, 68, 37, 26, 28, 28.5, 29, 29.4, 29.4, 29.3, 29.3];
+    const train = [107, 48, 29, 19, 18, 17, 16.7, 16.3, 16.2, 16.2, 16.2];
+    const px = (k: number) => 650 + (k - 2) * 66, py = (v: number) => 466 - (v - 14) * 5.4;   // zoomed on 2..10 variables so the U is visible
+    const line = (d: number[]) => d.map((v, k) => k < 2 ? "" : `${k === 2 ? "M" : "L"}${px(k)} ${py(v)}`).join("");
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs><linearGradient id="pbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1b2350" /><stop offset="1" stopColor="#0c1028" /></linearGradient></defs>
+        <rect width={w} height={h} fill="url(#pbg)" />
+        <rect x={600} y={290} width={640} height={190} rx={22} fill="#ffffff" fillOpacity={0.07} stroke="#fff" strokeWidth={5} />
+        <path d={line(train)} fill="none" stroke="#22d3ee" strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
+        <path d={line(test)} fill="none" stroke="#ff5c5c" strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx={px(3)} cy={py(test[3])} r={15} fill="#4ade80" stroke="#fff" strokeWidth={5} />
+        <text x={px(3) - 40} y={332} fontSize={36} fontWeight={800} fill="#4ade80" stroke="#0b0f1a" strokeWidth={9} paintOrder="stroke" fontFamily="inherit">best: 3</text>
+        <text x={1100} y={py(test[9]) - 20} textAnchor="middle" fontSize={32} fontWeight={800} fill="#ff5c5c" stroke="#0b0f1a" strokeWidth={8} paintOrder="stroke" fontFamily="inherit">new data</text>
+        <text x={1100} y={py(train[9]) - 14} textAnchor="middle" fontSize={32} fontWeight={800} fill="#22d3ee" stroke="#0b0f1a" strokeWidth={8} paintOrder="stroke" fontFamily="inherit">training</text>
+        {names.map((n, i) => {
+          const x = 600 + (i % 5) * 130, y = i < 5 ? 505 : 590, on = i < 3;
+          return (
+            <g key={i} opacity={on ? 1 : 0.35}>
+              <rect x={x} y={y} width={120} height={70} rx={16} fill={on ? "#1d6b4a" : "#3a4062"} stroke={on ? "#4ade80" : "#8a90a8"} strokeWidth={on ? 6 : 3} />
+              <text x={x + 60} y={y + 44} textAnchor="middle" fontSize={n.length > 7 ? 24 : 28} fontWeight={800} fill="#fff" fontFamily="inherit">{n}</text>
+              {on && <g transform={`translate(${x + 106} ${y + 4})`}><circle r={18} fill="#4ade80" stroke="#fff" strokeWidth={4} /><path d="M-8 0L-2 7L9 -7" fill="none" stroke="#0b0f1a" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" /></g>}
+            </g>
+          );
+        })}
+        <text x={920} y={702} textAnchor="middle" fontSize={38} fontWeight={800} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={9} paintOrder="stroke" fontFamily="inherit">keep 3 of 10</text>
       </svg>
     );
   }
@@ -722,6 +755,245 @@ const Scene = ({ kind, w = 1280, h = 720 }: { kind: "fork" | "exam" | "darts" | 
       </svg>
     );
   }
+  if (kind === "leash") {
+    // episode 21: ridge regression — wild OLS sliders pulled down toward zero by arrows connected to a λ dial (never touching 0)
+    const bars = [
+      { x: 685, h0: 350, h1: 225, c: "#22d3ee" },
+      { x: 747, h0: 300, h1: 190, c: "#34d399" },
+      { x: 809, h0: 225, h1: 140, c: "#ffd23f" },
+      { x: 871, h0: 170, h1: 105, c: "#a97bff" },
+      { x: 933, h0: 270, h1: 36, c: "#9ca3af" },
+      { x: 995, h0: 210, h1: 28, c: "#9ca3af" },
+      { x: 1057, h0: 295, h1: 32, c: "#9ca3af" },
+      { x: 1119, h0: 190, h1: 24, c: "#9ca3af" },
+      { x: 1181, h0: 250, h1: 30, c: "#9ca3af" },
+    ];
+    const base = 560;
+    const dial = { x: 1135, y: 175 };
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs><linearGradient id="lg21" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1b2238" /><stop offset="1" stopColor="#0b0f1e" /></linearGradient></defs>
+        <rect width={w} height={h} fill="url(#lg21)" />
+        {Array.from({ length: 11 }, (_, i) => <line key={`v${i}`} x1={i * 128} y1={0} x2={i * 128} y2={h} stroke="#fff" strokeOpacity={0.04} strokeWidth={3} />)}
+        {Array.from({ length: 7 }, (_, i) => <line key={`h${i}`} x1={0} y1={i * 120} x2={w} y2={i * 120} stroke="#fff" strokeOpacity={0.04} strokeWidth={3} />)}
+        <line x1={635} y1={base} x2={1235} y2={base} stroke="#ff5c5c" strokeWidth={5} strokeDasharray="12 10" />
+        <text x={1225} y={base + 36} textAnchor="end" fontSize={28} fontWeight={800} fill="#ff5c5c" stroke="#0b0f1a" strokeWidth={6} paintOrder="stroke" fontFamily="inherit">β = 0 (never touched!)</text>
+        {bars.map((b, i) => (
+          <g key={i}>
+            <rect x={b.x - 19} y={base - b.h0} width={38} height={b.h0} rx={8} fill="none" stroke="#ff5c5c" strokeWidth={3.5} strokeDasharray="7 6" opacity={0.55} />
+            <line x1={b.x} y1={base - b.h0 + 6} x2={b.x} y2={base - b.h1 - 14} stroke="#ffd23f" strokeWidth={4} />
+            <polygon points={`${b.x - 8},${base - b.h1 - 18} ${b.x + 8},${base - b.h1 - 18} ${b.x},${base - b.h1 - 4}`} fill="#ffd23f" />
+            <rect x={b.x - 19} y={base - b.h1} width={38} height={b.h1 - 8} rx={8} fill={b.c} stroke="#0b0f1a" strokeWidth={4} />
+          </g>
+        ))}
+        <circle cx={dial.x} cy={dial.y} r={54} fill="#212a45" stroke="#ffd23f" strokeWidth={7} />
+        <line x1={dial.x} y1={dial.y} x2={dial.x + 28} y2={dial.y - 26} stroke="#ffd23f" strokeWidth={8} strokeLinecap="round" />
+        <text x={dial.x} y={dial.y + 82} textAnchor="middle" fontSize={36} fontWeight={800} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">λ</text>
+      </svg>
+    );
+  }
+  if (kind === "diamond") {
+    // episode 22: the lasso — expanding red RSS ellipses around OLS hit the sharp top corner of the green L1 diamond right on the β₁ = 0 axis
+    const cx = 930, cy = 475, R = 175;
+    const ols = { x: 765, y: 195 };
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs><linearGradient id="lg22" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#162338" /><stop offset="1" stopColor="#0a1020" /></linearGradient></defs>
+        <rect width={w} height={h} fill="url(#lg22)" />
+        {Array.from({ length: 11 }, (_, i) => <line key={`v${i}`} x1={i * 128} y1={0} x2={i * 128} y2={h} stroke="#fff" strokeOpacity={0.04} strokeWidth={3} />)}
+        {Array.from({ length: 7 }, (_, i) => <line key={`h${i}`} x1={0} y1={i * 120} x2={w} y2={i * 120} stroke="#fff" strokeOpacity={0.04} strokeWidth={3} />)}
+        {/* Axes */}
+        <line x1={650} y1={cy} x2={1225} y2={cy} stroke="#9ca3af" strokeWidth={4} strokeDasharray="10 8" opacity={0.7} />
+        <line x1={cx} y1={115} x2={cx} y2={675} stroke="#ffd23f" strokeWidth={5} strokeDasharray="12 9" opacity={0.9} />
+        <text x={1218} y={cy + 40} textAnchor="end" fontSize={30} fontWeight={800} fill="#d7dae0" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">β₁</text>
+        <text x={cx + 22} y={148} textAnchor="start" fontSize={30} fontWeight={800} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">β₁ = 0 axis</text>
+        {/* Ridge circle (smooth, purple dashed) */}
+        <circle cx={cx} cy={cy} r={R} fill="#a97bff" fillOpacity={0.08} stroke="#a97bff" strokeWidth={5} strokeDasharray="14 10" />
+        {/* Lasso L1 diamond (sharp corners on axes) */}
+        <polygon points={`${cx},${cy - R} ${cx + R},${cy} ${cx},${cy + R} ${cx - R},${cy}`} fill="#34d399" fillOpacity={0.22} stroke="#34d399" strokeWidth={8} strokeLinejoin="round" />
+        {/* Expanding RSS ellipses centered at OLS (765, 195), rotated 31.2 deg so outer vertex hits (930, 300) */}
+        <g transform={`translate(${ols.x} ${ols.y}) rotate(32.4)`}>
+          <ellipse cx={0} cy={0} rx={68} ry={34} fill="none" stroke="#ff5c5c" strokeWidth={4} opacity={0.65} />
+          <ellipse cx={0} cy={0} rx={132} ry={66} fill="none" stroke="#ff5c5c" strokeWidth={4.5} opacity={0.8} />
+          <ellipse cx={0} cy={0} rx={195} ry={96} fill="none" stroke="#ff5c5c" strokeWidth={6} />
+        </g>
+        {/* OLS point */}
+        <circle cx={ols.x} cy={ols.y} r={13} fill="#ff5c5c" stroke="#0b0f1a" strokeWidth={5} />
+        <text x={ols.x - 22} y={ols.y - 18} textAnchor="end" fontSize={28} fontWeight={800} fill="#ff5c5c" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">OLS</text>
+        {/* Glowing hit at top corner of diamond: (cx, cy - R) = (930, 300) */}
+        <circle cx={cx} cy={cy - R} r={34} fill="#ffd23f" opacity={0.28} />
+        <circle cx={cx} cy={cy - R} r={18} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={6} />
+        <line x1={cx + 24} y1={cy - R - 6} x2={1045} y2={265} stroke="#ffd23f" strokeWidth={5} strokeLinecap="round" />
+        <rect x={1048} y={228} width={182} height={64} rx={14} fill="#162035" stroke="#ffd23f" strokeWidth={5} />
+        <text x={1139} y={272} textAnchor="middle" fontSize={36} fontWeight={800} fill="#ffd23f" fontFamily="inherit">β₁ = 0!</text>
+        <text x={cx} y={cy + 85} textAnchor="middle" fontSize={30} fontWeight={800} fill="#34d399" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">|β₁| + |β₂| ≤ s</text>
+      </svg>
+    );
+  }
+  if (kind === "beam") {
+    // episode 23: PCR & PLS — a tilted 2D cloud of cyan dots projected orthogonally onto unsupervised purple PC1 vs supervised green PLS1 aiming at yellow Y star
+    const rb = lcg(23);
+    const cx = 925, cy = 415;
+    const pts23 = Array.from({ length: 34 }, () => {
+      const u = (rb() + rb() - 1) * 195;
+      const v = (rb() - 0.5) * 86;
+      const ang = -0.58;
+      return {
+        x: cx + u * Math.cos(ang) - v * Math.sin(ang),
+        y: cy + u * Math.sin(ang) + v * Math.cos(ang),
+      };
+    }).filter((p) => p.x > 660 && p.x < 1185 && p.y > 140 && p.y < 630);
+    // Unsupervised PC1 angle = -0.58 rad (~33 deg up-right); Supervised PLS1 angle = -0.22 rad (aiming toward Y star)
+    const angPC = -0.58;
+    const pc1A = { x: cx - 235 * Math.cos(angPC), y: cy - 235 * Math.sin(angPC) };
+    const pc1B = { x: cx + 235 * Math.cos(angPC), y: cy + 235 * Math.sin(angPC) };
+    const plsA = { x: cx - 235 * Math.cos(-0.20), y: cy - 235 * Math.sin(-0.20) };
+    const plsB = { x: cx + 245 * Math.cos(-0.20), y: cy + 245 * Math.sin(-0.20) };
+    // Perpendicular projection ticks from a handful of points to PC1
+    const projIdx = [2, 6, 11, 15, 19, 24, 28, 31];
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs><linearGradient id="lg23" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#142138" /><stop offset="1" stopColor="#0a0f1f" /></linearGradient></defs>
+        <rect width={w} height={h} fill="url(#lg23)" />
+        {Array.from({ length: 11 }, (_, i) => <line key={`v${i}`} x1={i * 128} y1={0} x2={i * 128} y2={h} stroke="#fff" strokeOpacity={0.04} strokeWidth={3} />)}
+        {Array.from({ length: 7 }, (_, i) => <line key={`h${i}`} x1={0} y1={i * 120} x2={w} y2={i * 120} stroke="#fff" strokeOpacity={0.04} strokeWidth={3} />)}
+        {/* Orthogonal PC2 faint guide */}
+        <line x1={cx - 115 * Math.sin(angPC)} y1={cy + 115 * Math.cos(angPC)} x2={cx + 115 * Math.sin(angPC)} y2={cy - 115 * Math.cos(angPC)} stroke="#9ca3af" strokeWidth={4} strokeDasharray="8 8" opacity={0.45} />
+        {/* Perpendicular projection ticks to PC1 */}
+        {projIdx.map((idx) => {
+          const p = pts23[idx];
+          if (!p) return null;
+          const dx = p.x - cx, dy = p.y - cy;
+          const t = dx * Math.cos(angPC) + dy * Math.sin(angPC);
+          const px = cx + t * Math.cos(angPC), py = cy + t * Math.sin(angPC);
+          return <line key={`pr${idx}`} x1={p.x} y1={p.y} x2={px} y2={py} stroke="#a97bff" strokeWidth={3} strokeDasharray="6 6" opacity={0.65} />;
+        })}
+        {/* Data cloud */}
+        {pts23.map((p, i) => <circle key={`d${i}`} cx={p.x} cy={p.y} r={10} fill="#22d3ee" stroke="#0b0f1a" strokeWidth={3} />)}
+        {/* Unsupervised PC1 (dashed purple) */}
+        <line x1={pc1A.x} y1={pc1A.y} x2={pc1B.x} y2={pc1B.y} stroke="#0b0f1a" strokeWidth={13} strokeLinecap="round" />
+        <line x1={pc1A.x} y1={pc1A.y} x2={pc1B.x} y2={pc1B.y} stroke="#a97bff" strokeWidth={7} strokeDasharray="16 12" strokeLinecap="round" />
+        <text x={pc1B.x - 10} y={pc1B.y - 26} textAnchor="middle" fontSize={30} fontWeight={800} fill="#a97bff" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">PC1</text>
+        {/* Supervised PLS1 (solid glowing green pointing toward Y badge) */}
+        <line x1={plsA.x} y1={plsA.y} x2={plsB.x} y2={plsB.y} stroke="#34d399" strokeWidth={20} strokeLinecap="round" opacity={0.22} />
+        <line x1={plsA.x} y1={plsA.y} x2={plsB.x} y2={plsB.y} stroke="#0b0f1a" strokeWidth={14} strokeLinecap="round" />
+        <line x1={plsA.x} y1={plsA.y} x2={plsB.x} y2={plsB.y} stroke="#34d399" strokeWidth={8} strokeLinecap="round" />
+        {/* Target Y pill + arrow tip */}
+        <circle cx={plsB.x + 28} cy={plsB.y - 5} r={34} fill="#ffd23f" stroke="#0b0f1a" strokeWidth={6} />
+        <text x={plsB.x + 28} y={plsB.y + 8} textAnchor="middle" fontSize={38} fontWeight={800} fill="#0b0f1a" fontFamily="inherit">Y</text>
+        <text x={plsB.x - 65} y={plsB.y + 58} textAnchor="middle" fontSize={30} fontWeight={800} fill="#34d399" stroke="#0b0f1a" strokeWidth={7} paintOrder="stroke" fontFamily="inherit">PLS1 → Y</text>
+        {/* Compression pill */}
+        <rect x={830} y={565} width={220} height={60} rx={14} fill="#162035" stroke="#ffd23f" strokeWidth={5} />
+        <text x={940} y={606} textAnchor="middle" fontSize={32} fontWeight={800} fill="#ffd23f" fontFamily="inherit">p=20 → M=3</text>
+      </svg>
+    );
+  }
+  if (kind === "wide") {
+    // episode 24: high-dimensional wide data (p = 200 cols >> n = 20 rows) + 2-point OLS illusion (R²=1.00 on train, huge test error)
+    const cols = Array.from({ length: 14 }, (_, i) => i);
+    const colColors = ["#22d3ee", "#22d3ee", "#a97bff", "#a97bff", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c", "#ff5c5c"];
+    const cyanPts: [number, number][] = [
+      [695, 558],
+      [790, 512],
+      [885, 466],
+      [975, 422],
+      [1068, 378],
+      [1160, 334],
+    ];
+    // Wild red OLS line passing cleanly through 2 red training dots: (728, 362) and (1118, 536)
+    const redSlope = (536 - 362) / (1118 - 728);
+    const redY = (x: number) => 362 + (x - 728) * redSlope;
+    return (
+      <svg width={w} height={h} style={{ position: "absolute", left: 0, top: 0 }}>
+        <defs>
+          <linearGradient id="wdg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#0f1535" />
+            <stop offset="0.6" stopColor="#131c44" />
+            <stop offset="1" stopColor="#0b0f1e" />
+          </linearGradient>
+          <radialGradient id="wdSpot" cx="76%" cy="56%" r="48%">
+            <stop offset="0" stopColor="#1f2d68" stopOpacity="0.65" />
+            <stop offset="1" stopColor="#0b0f1e" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width={w} height={h} fill="url(#wdg)" />
+        <rect width={w} height={h} fill="url(#wdSpot)" />
+
+        {/* Stretching wide spreadsheet at top-right (p = 200 columns overflowing off-screen vs n = 20 rows) */}
+        <g transform="translate(615, 106)">
+          {cols.map((i) => {
+            const cw = 48;
+            const x = i * cw;
+            const op = i > 10 ? 1 - (i - 10) * 0.22 : 1;
+            return (
+              <g key={`c${i}`} opacity={op}>
+                <rect x={x} y={0} width={cw - 3} height={32} rx={4} fill={colColors[i]} fillOpacity={0.28} stroke={colColors[i]} strokeWidth={2.5} />
+                <text x={x + (cw - 3) / 2} y={22} textAnchor="middle" fontSize={16} fontWeight={800} fill="#ffffff" fontFamily="inherit">
+                  {i < 10 ? `X${i + 1}` : i === 10 ? "…" : `X${187 + i}`}
+                </text>
+                {[0, 1, 2].map((rIdx) => (
+                  <rect
+                    key={`r${i}-${rIdx}`}
+                    x={x}
+                    y={36 + rIdx * 17}
+                    width={cw - 3}
+                    height={13}
+                    rx={3}
+                    fill="#182348"
+                    stroke="#32447d"
+                    strokeWidth={1.5}
+                  />
+                ))}
+              </g>
+            );
+          })}
+        </g>
+
+        {/* Dimension contrast pill */}
+        <rect x={635} y={200} width={430} height={48} rx={12} fill="#162035" stroke="#ffd23f" strokeWidth={4} />
+        <text x={850} y={233} textAnchor="middle" fontSize={27} fontWeight={800} fill="#ffd23f" fontFamily="inherit">
+          n = 20 rows  ×  p = 200 cols
+        </text>
+
+        {/* Open scatter canvas: true green dashed trend vs 2-point red OLS overfit */}
+        <path d="M 645 275 L 645 610 L 1235 610" fill="none" stroke="#6d7fb3" strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+
+        {/* Subtle grid lines */}
+        {[355, 440, 525].map((gy) => (
+          <line key={`g${gy}`} x1={650} y1={gy} x2={1228} y2={gy} stroke="#2a3868" strokeWidth={2} strokeDasharray="6 8" />
+        ))}
+
+        {/* True upward signal (green dashed) */}
+        <line x1={670} y1={570} x2={1195} y2={316} stroke="#34d399" strokeWidth={7} strokeDasharray="14 10" strokeLinecap="round" />
+
+        {/* Huge vertical test misses from the red OLS line to unseen cyan dots */}
+        {cyanPts.map(([cx, cy], idx) => (
+          <line key={`err${idx}`} x1={cx} y1={cy} x2={cx} y2={redY(cx)} stroke="#ff5c5c" strokeWidth={4} strokeDasharray="7 7" opacity={0.8} />
+        ))}
+
+        {/* Wild red OLS line fitting only n=2 training dots with 0 train error */}
+        <line x1={660} y1={redY(660)} x2={1210} y2={redY(1210)} stroke="#ff5c5c" strokeWidth={10} strokeLinecap="round" />
+
+        {/* Unseen cyan test apartments */}
+        {cyanPts.map(([cx, cy], idx) => (
+          <circle key={`cy${idx}`} cx={cx} cy={cy} r={14} fill="#22d3ee" stroke="#ffffff" strokeWidth={4} />
+        ))}
+
+        {/* n = 2 red training apartments nailed cleanly by OLS */}
+        <circle cx={728} cy={362} r={20} fill="#ff5c5c" stroke="#ffffff" strokeWidth={5} />
+        <circle cx={1118} cy={536} r={20} fill="#ff5c5c" stroke="#ffffff" strokeWidth={5} />
+
+        {/* Fake perfect fit badge + Test MSE callout */}
+        <rect x={875} y={260} width={250} height={54} rx={14} fill="#162035" stroke="#ffd23f" strokeWidth={4} />
+        <text x={1000} y={297} textAnchor="middle" fontSize={32} fontWeight={800} fill="#ffd23f" fontFamily="inherit">R² = 1.00?!</text>
+
+        <rect x={815} y={634} width={400} height={48} rx={12} fill="#2b121c" stroke="#ff5c5c" strokeWidth={4} />
+        <text x={1015} y={667} textAnchor="middle" fontSize={26} fontWeight={800} fill="#ff8f8f" fontFamily="inherit">
+          0 Train · Test MSE 68.7
+        </text>
+      </svg>
+    );
+  }
   if (kind === "fork") {
     // episode 2: a fork in the road at sunset: the straight readable road vs the winding flexible one
     return (
@@ -869,12 +1141,12 @@ export const ThumbnailCover = ({ variant = "F", series = "MACHINE LEARNING · 05
   if (variant === "J" || variant === "K" || variant === "S") {
     const mali = brandFont("mali");
     const longest = Math.max(...lines.map((t) => t.length));
-    const budget = ({ fork: 900, darts: 720, paradox: 880, hills: 640, corral: 640, holdout: 640, folds: 640, resample: 640, shelf: 640, cards: 640 } as Record<string, number>)[figure as string] ?? 600;   // text width available before the scene's objects
+    const budget = ({ fork: 900, darts: 720, paradox: 880, hills: 640, corral: 640, holdout: 640, folds: 640, resample: 640, shelf: 640, cards: 640, pegboard: 640, leash: 560, diamond: 560, beam: 560, wide: 560 } as Record<string, number>)[figure as string] ?? 600;   // text width available before the scene's objects
     const fs = Math.min(150, Math.round(budget / (longest * 0.58)));
     const edge = { WebkitTextStroke: "10px #0b0f1a", paintOrder: "stroke fill" as const };
     return (
       <AbsoluteFill style={{ background: "#0b1030", fontFamily: mali, color: C.text }}>
-        {variant === "S" && (figure === "fork" || figure === "exam" || figure === "darts" || figure === "map" || figure === "springs" || figure === "band" || figure === "stall" || figure === "jug" || figure === "traps" || figure === "cafe" || figure === "switch" || figure === "sbend" || figure === "paradox" || figure === "hills" || figure === "corral" || figure === "holdout" || figure === "folds" || figure === "resample" || figure === "shelf" || figure === "cards") ? <Scene kind={figure} w={1280} h={720} /> : <Illus kind={variant === "J" || figure === "sky" ? "sky" : "bridge"} w={1280} h={720} />}
+        {variant === "S" && (figure === "fork" || figure === "exam" || figure === "darts" || figure === "map" || figure === "springs" || figure === "band" || figure === "stall" || figure === "jug" || figure === "traps" || figure === "cafe" || figure === "switch" || figure === "sbend" || figure === "paradox" || figure === "hills" || figure === "corral" || figure === "holdout" || figure === "folds" || figure === "resample" || figure === "shelf" || figure === "cards" || figure === "pegboard" || figure === "leash" || figure === "diamond" || figure === "beam" || figure === "wide") ? <Scene kind={figure} w={1280} h={720} /> : <Illus kind={variant === "J" || figure === "sky" ? "sky" : "bridge"} w={1280} h={720} />}
         <div style={{ position: "absolute", left: 60, top: 44, fontSize: 30, fontWeight: 700, letterSpacing: 6, color: C.go, ...edge }}>{series}</div>
         {lines.map((t, i) => (
           <div key={i} style={{ position: "absolute", left: 54, top: 90 + i * fs * 1.02, fontSize: fs, fontWeight: 700, letterSpacing: -fs / 34,
@@ -905,6 +1177,11 @@ export const ThumbnailCover = ({ variant = "F", series = "MACHINE LEARNING · 05
             holdout: { l: 60, t: 440, z: 190, e: "think", lk: "right", p: "right" },
             folds: { l: 60, t: 440, z: 190, e: "aha", lk: "right", p: "eureka" },
             resample: { l: 60, t: 440, z: 190, e: "wow", lk: "right", p: "right" },
+            pegboard: { l: 60, t: 440, z: 190, e: "think", lk: "right", p: "right" },
+            leash: { l: 380, t: 440, z: 190, e: "aha", lk: "right", p: "right" },
+            diamond: { l: 390, t: 440, z: 190, e: "aha", lk: "right", p: "eureka" },
+            beam: { l: 380, t: 440, z: 190, e: "aha", lk: "right", p: "eureka" },
+            wide: { l: 375, t: 435, z: 190, e: "wow", lk: "right", p: "right" },
             cards: { l: 70, t: 442, z: 190, e: "think", lk: "right", p: "right" },
             shelf: { l: 70, t: 442, z: 190, e: "think", lk: "right", p: "right" },
             bridge: { l: 1090, t: 460, z: 190, e: "aha", lk: "left", p: "eureka" },
