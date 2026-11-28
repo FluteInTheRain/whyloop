@@ -1,189 +1,268 @@
-# WhyLoop · an automated pipeline that turns a textbook into bilingual explainer videos
+# 🔁 WhyLoop: Textbook-to-YouTube Explainer Video Pipeline
 
-WhyLoop is a one-person video studio written as code. It takes a chapter of a machine-learning textbook and produces a
-finished YouTube episode: a script whose numbers are computed, English narration, a Vietnamese dub, animated diagrams,
-music, thumbnail, captions and upload metadata. Everything renders locally.
+<div align="center">
 
-**Channel:** [WhyLoop on YouTube](https://www.youtube.com/channel/UCxnTeZD7YM3adHAdMTf2kpQ) · *"Ask why. Then ask again."*
+[![Python](https://img.shields.io/badge/Engine-Python%203-3776AB?logo=python&logoColor=white)](scripts/make_video.py)
+[![Remotion](https://img.shields.io/badge/Scenes-Remotion%204%20%2B%20React%2019-0B84F3?logo=react&logoColor=white)](src/)
+[![TTS](https://img.shields.io/badge/TTS-Kokoro%20(EN)%20%2B%20VieNeu%20(VI)-8B5CF6)](#-how-it-works)
+[![Output](https://img.shields.io/badge/Output-2560%C3%971440%20%C2%B7%2030%20fps-F59E0B)](#-how-it-works)
+[![Episodes](https://img.shields.io/badge/Episodes-22%20on%20YouTube-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/channel/UCxnTeZD7YM3adHAdMTf2kpQ)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+<b>A one-person video studio written as code: a textbook chapter goes in, a finished bilingual YouTube episode comes out,<br/>rendered entirely on a laptop.</b>
+
+[**🔄 How it works**](#-how-it-works) •
+[**📺 Episodes**](#-episodes) •
+[**🧱 Engine**](#-engine-building-blocks) •
+[**📋 Requirements**](#-requirements) •
+[**📦 Install**](#-installation) •
+[**🚀 Usage**](#-usage) •
+[**🔧 Config**](#-configuration) •
+[**📁 Structure**](#-project-structure)
+
+<img src="docs/img/demo.gif" width="92%" alt="Demo: data points appear, the best line is drawn with its equation, errors show in red, the RSS counts up, a table checks three students" />
+
+<sub><i>Rendered by this engine from <a href="docs/demo/gen_demo.py">docs/demo/gen_demo.py</a>: every number on screen is computed from the same simulated data.</i></sub>
+
+</div>
+
+---
+
+## ✨ At a Glance
 
 | | |
 |---|---|
-| Episodes | 14 public, 16 scripted (Machine Learning series, 36 planned) |
-| Content | 967 animated beats in the 16 scripts, about 2.5 hours of rendered video |
-| Output | 2560×1440, English picture with English audio, plus a same-length Vietnamese audio track |
-| Code | about 6.7k lines of TypeScript, Python and JS (Remotion front end, Python engine) |
+| 🧮 **Computed scripts** | A generator per episode simulates data and fits the models, so picture and narration share one number |
+| ⏱️ **Audio sets the pace** | Each beat is spoken first; its audio length becomes its length on screen |
+| 🔍 **Pixel lint gate** | Headless Chrome renders every beat and measures text boxes; any overlap blocks the render |
+| 🌐 **Bilingual** | English picture + English audio, plus a same-length Vietnamese dub track fitted beat by beat |
+| 📤 **Publish kit** | Thumbnail, captions (EN/VI), description, YouTube upload via Data API |
 
-**Want to make your own?** Read [Make it yours](docs/CUSTOMIZE.md): run the included example, change the content and the look,
-and render on a weak computer or in the cloud.
+---
 
-<p align="center"><img src="docs/img/pipeline.svg" alt="One script feeds both the picture and the sound; the layout lint blocks a bad render before it starts"></p>
+## 🔄 How It Works
 
-*One script feeds both the picture and the sound. The layout lint stops a bad render before it starts (red loop).*
+<p align="center">
+  <img src="docs/img/pipeline.svg" width="100%" alt="One script feeds both the picture and the sound; the layout lint blocks a bad render before it starts" />
+</p>
 
-![Machine Learning #4: bias vs variance](docs/img/thumb-04.jpg)
+| Stage | Tool | Output |
+|---|---|---|
+| Script | `gen_script.py` → `script.json` | Beats: `text` (EN), `text_vi` (VI), `do` (what changes on screen) |
+| Gate | `check` + `lint` (headless Chrome) | Must print `0 vấn đề` (0 problems) or nothing renders |
+| Voice | Kokoro-82M (EN), VieNeu-TTS (VI, voice cloning) | One WAV per beat; its length sets the beat's frames |
+| Picture | Remotion 4 (React → frames) | 2560×1440 @ 30 fps; intro/outro cached and joined by stream copy |
+| Sound | ACE-Step music + FFmpeg | Music 8 dB under the voice, −16 LUFS; VI dub squeezed into each beat's slot |
 
-## What I built
+---
 
-- **A script generator per episode** (`gen_script.py` in each episode folder). It simulates the data, fits the models
-  from scratch (for example logistic regression by Newton/IRLS), and writes `script.json`. Every number on screen and in
-  the voice-over comes from the same computed value, so picture and narration cannot disagree.
-- **A scene engine in Remotion** (`src/`). Scripts are JSON; the engine draws plots, tables, equations (KaTeX), icons and
-  the mascot Bít, and animates them in step with the narration.
-- **A bilingual audio stack.** English narration with Kokoro TTS, Vietnamese dub with VieNeu-TTS. The dub is fitted into
-  each beat's time slot, and a report flags any line that had to be cut so the script can be shortened.
-- **A layout linter that looks at real pixels** (`scripts/lint_frames.mjs`). It renders the end of every beat in headless
-  Chrome with the real theme and font, measures element boxes, and fails the build on text over text, text crossing a
-  frame border, text off-screen, or text in the logo corner. `render` refuses to start until it prints zero problems.
-- **A CLI that runs the whole chain** (`./make-video`): check, lint, render, captions, catalog, YouTube upload (Data API
-  v3, dry-run first, public by default), with progress tracking safe for parallel renders.
-- **Brand and asset tooling:** a themed design system, intro/outro clips cached per voice, a licence-filtered icon
-  library of about 730 icons, and a thumbnail generator that draws a real-life metaphor scene per episode.
+## 📺 Episodes
 
-## What it looks like
+A few of the 22 *Machine Learning* episodes made with this pipeline. **Click a thumbnail to watch**, or see
+[all episodes on the channel](https://www.youtube.com/channel/UCxnTeZD7YM3adHAdMTf2kpQ/videos).
 
-Frames from episode 13 (logistic regression), taken by the linter. Both are checked automatically before rendering.
+<table align="center">
+  <tr>
+    <td align="center" width="25%"><a href="https://youtu.be/S3yrNzhr9ds"><img src="https://i.ytimg.com/vi/S3yrNzhr9ds/mqdefault.jpg" width="100%" alt="#4 The Bias-Variance Trade-Off" /></a><br/><sub><b>#4</b> The Bias-Variance Trade-Off</sub></td>
+    <td align="center" width="25%"><a href="https://youtu.be/T7v18poExZU"><img src="https://i.ytimg.com/vi/T7v18poExZU/mqdefault.jpg" width="100%" alt="#5 Bayes vs KNN" /></a><br/><sub><b>#5</b> Bayes vs KNN</sub></td>
+    <td align="center" width="25%"><a href="https://youtu.be/himFbT75CtY"><img src="https://i.ytimg.com/vi/himFbT75CtY/mqdefault.jpg" width="100%" alt="#14 Simpson's Paradox" /></a><br/><sub><b>#14</b> Simpson's Paradox</sub></td>
+    <td align="center" width="25%"><a href="https://youtu.be/rSAI0ScSx40"><img src="https://i.ytimg.com/vi/rSAI0ScSx40/mqdefault.jpg" width="100%" alt="#22 The Lasso" /></a><br/><sub><b>#22</b> The Lasso</sub></td>
+  </tr>
+</table>
 
-| Plot | Table |
-|---|---|
-| ![plot frame](docs/img/frame-plot.png) | ![table frame](docs/img/frame-table.png) |
+---
 
-More thumbnails: [#5](docs/img/thumb-05.jpg), [#13](docs/img/thumb-13.jpg), [#14](docs/img/thumb-14.jpg).
+## 🧱 Engine Building Blocks
 
-## Problems I had to solve
+**One script, nine themes.** The same frame of the demo, switched with one flag (`--theme`):
 
-- **Layout bugs I could not see by eye.** A label wrapped onto the next icon and passed my first lint, which used the
-  wrong theme. The lint now shares the exact theme and font of the real render.
-- **Non-integer render height.** Rendering at 2K with a decimal scale made Remotion fail; the scale must be exactly 4/3.
-- **Pronunciation.** The TTS read "WhyLoop" like "qui-loop". A pronunciation dictionary (`pronunciation*.json`) fixes
-  the channel name and technical terms without matching single letters inside Vietnamese words.
-- **Dub timing.** Vietnamese is longer than English. The dub is fitted per beat and reported, instead of stretching audio.
-- **Copyright.** The source book is under copyright, so the repo stores only metadata. Episodes re-explain it with new
-  examples and synthetic data, redraw every figure, and cite page numbers.
+<p align="center"><img src="docs/img/themes.jpg" width="100%" alt="The same frame rendered in six themes: spectrum, dusk, neon, terminal, ai, sketch" /></p>
+<p align="center"><sub><code>spectrum</code> · <code>dusk</code> · <code>neon</code> / <code>terminal</code> · <code>ai</code> · <code>sketch</code></sub></p>
 
-## Repo map
+| Math nodes: KaTeX, plots, count-up stats, tables | Mascot Bít and friends: 6 characters × 7 expressions |
+| :---: | :---: |
+| <img src="docs/img/math-nodes.jpg" width="100%" alt="Equations, a fitted line with errors, a parabola, a 60% stat and a table" /> | <img src="docs/img/mascots.jpg" width="100%" alt="Six mascot characters in seven expressions" /> |
 
-```
-make-video           CLI entry point
-scripts/             engine (make_video.py), linter, captions, YouTube upload, TTS, music, catalog
-src/                 Remotion app: scenes, diagrams, mascot, math, thumbnails, theme
-series/<s>/episodes/ per episode: gen_script.py, script.json, description, captions, thumbnail, youtube.json
-                     (episode content is kept out of this public repo; the videos are on the channel)
-assets/              brand, icon library with attribution, sound effects
-templates/           script templates (compare-two, feedback-loop, math-plot ...)
-docs/CUSTOMIZE.md    how to make your own videos: content, look, weak machines, cloud
-docs/USAGE.md        full operating manual (Vietnamese)
-examples/            a small bilingual episode that runs without any private content
-promo/               script and build step of an introduction video (src/Promo.tsx)
-LICENSES.md          licence and copyright review of every component
-CLAUDE.md            the rules the AI assistant follows when making an episode
-```
+| Node types | Beat actions (`do`) | Sound effects, automatic |
+|---|---|---|
+| `icon` `box` `group` `cells` `pill` `text` `code` `badge` `mascot` `equation` `plot` `stat` `table` | `show` `hide` `clear` `highlight` `flow` `set` `camera` | show → pop · highlight → tick · clear/camera → whoosh · red → buzz · colour → ding · face → boop |
 
-## Install
+---
 
-Developed and tested on macOS (Apple Silicon, M4 Pro, 48 GB). Linux and Windows are untested. Models are downloaded on
-first use, so the first run needs internet and several GB of disk.
+## 📋 Requirements
 
-**1. Prerequisites**
+| | Needed | Notes |
+|---|---|---|
+| **OS** | macOS on Apple Silicon | Developed and tested there. Linux should work (see [cloud notes](docs/CUSTOMIZE.md#4-a-weak-computer-or-the-cloud)); Windows untested |
+| **Node.js** | 20+ | Remotion and headless Chrome |
+| **uv** | any recent | Runs the Python engine and the TTS / music tool environments |
+| **FFmpeg** | any recent | Mixing, loudness, joining clips |
+| **espeak-ng** | any recent | Phonemes for the English voice (Kokoro) |
+| **Disk / network** | several GB, internet on first run | Models download on first use |
+| **GPU** | optional | Only music generation (ACE-Step) really wants one; Apple Silicon is fine |
+
+---
+
+## 📦 Installation
 
 ```bash
-brew install uv node ffmpeg espeak-ng     # espeak-ng is needed by the English voice (Kokoro)
-```
+# 1. System packages (macOS)
+brew install uv node ffmpeg espeak-ng
 
-**2. Get the code and the tools**
-
-```bash
+# 2. Code + third-party tools: VieNeu-TTS and ACE-Step into tools/, Kokoro venv, npm install, sound effects
 git clone https://github.com/FluteInTheRain/whyloop.git && cd whyloop
-./scripts/setup.sh    # clones VieNeu-TTS and ACE-Step into tools/, makes the Kokoro venv, npm install, builds sound effects
-```
+./scripts/setup.sh
 
-**3. Things the repo does not ship** (media, music and voice samples are generated or yours)
-
-```bash
-./make-video voice add my-voice.wav --name "Me"   # optional: clone your own Vietnamese voice (VieNeu presets work without it)
+# 3. Things the repo does not ship
 uv run --project tools/acestep python scripts/gen_music.py --duration 40 --out assets/music/lofi_chill.wav \
-  --caption "lo-fi hip hop, mellow electric piano, soft drums, warm vinyl texture, relaxed study beat"   # base music track (ACE-Step)
-./make-video brand build                          # intro and outro clips
-npm run studio                                    # open Remotion Studio to check that rendering works
+  --caption "lo-fi hip hop, mellow electric piano, soft drums, warm vinyl texture, relaxed study beat"   # or copy any WAV there
+./make-video brand build                            # intro and outro clips (cached)
+
+# 4. Check that rendering works
+npm run studio                                      # opens Remotion Studio in the browser
 ```
 
-**4. Make an episode**
-
-Open Claude Code in the project folder and run `/make-video <topic>`. It writes `series/<series>/episodes/<NN-slug>/script.json`
-(start from a file in `templates/`, or run the self-contained example in [Make your own video](#make-your-own-video-customise-it) first), then:
+<details>
+<summary><b>Minimal install (no VieNeu, no ACE-Step, e.g. a weak laptop or a Linux VM)</b></summary>
 
 ```bash
-./make-video check  series/<series>/episodes/<episode>
-./make-video lint   series/<series>/episodes/<episode> --png   # must print "0 vấn đề" (0 problems)
-./make-video render series/<series>/episodes/<episode>         # also re-runs the lint and refuses on problems
+npm install
+uv venv tools/kokoro/.venv && uv pip install --python tools/kokoro/.venv/bin/python kokoro-onnx soundfile
+python3 scripts/make_sfx.py
 ```
 
-Uploading needs your own Google OAuth client; credentials live in `~/.config/whyloop/`, never in the repo. Full steps for
-every command, voice mixing, the book workflow and YouTube are in the [usage manual](docs/USAGE.md).
-Episode folders are not part of this public repo, so the commands above need an episode you create yourself.
+Then render with your own music and no Vietnamese dub (`--music <name> --no-dub`). On a machine without a GPU set
+`WHYLOOP_RENDER_GL=swangle`.
+</details>
 
-## Make your own video (customise it)
+---
 
-You do not need the author's content. The repo includes a small bilingual example that runs end to end:
+## 🚀 Usage
+
+**Your first video** (the bundled 25-second example, no private content needed):
 
 ```bash
-./make-video check  examples/hello-whyloop                  # errors, layout and pronunciation warnings
-./make-video lint   examples/hello-whyloop --png            # must print "0 vấn đề" (= 0 problems)
-./make-video render examples/hello-whyloop --mode demo \
-    --voice "Hải Đăng" --music lofi_chill --no-dub           # ~30 s preview, English voice, no Vietnamese dub
+./make-video check  examples/hello-whyloop          # schema, ending, pronunciation, length estimate
+./make-video lint   examples/hello-whyloop --png    # must print "0 vấn đề" (0 problems); images in out/review/
+./make-video render examples/hello-whyloop --mode demo --voice "Hải Đăng" --music lofi_chill --no-dub
 ```
 
-`--voice "Hải Đăng"` is a built-in preset (the default `Khang Mix` is the author's own cloned voice). `lofi_chill` needs
-`assets/music/lofi_chill.wav` (install step 3), or use your own WAV: put it in `assets/music/`, add its name to `config.json → music`,
-and pass `--music <name>`. Results are written to `out/`.
+The video lands in `out/`. A progress page opens in the browser while it renders.
 
-**What to edit to make it yours**
+**Your own episode:** open Claude Code in the repo and run `/make-video <topic>`, or copy a file from [`templates/`](templates/)
+to `series/<series>/episodes/<NN-slug>/script.json`, then run the same `check → lint → render`.
 
-| I want to change... | Edit |
+<details>
+<summary><b>All commands</b></summary>
+
+| Command | What it does |
 |---|---|
-| The topic and the words | `script.json`: nodes on a grid, and beats (`text` = English, `text_vi` = Vietnamese dub, `do` = what changes on screen). Start from `examples/` or `templates/` |
-| Computed numbers | write a `gen_script.py` that simulates and fits, and let it write `script.json`, so picture and voice-over share one value |
-| Colours and style | `config.json → theme` or `--theme dusk` (also `neon`, `terminal`, `ai`, ...); your own theme: copy a block in `src/theme.ts` |
-| Channel name, tagline, font, avatar | `config.json → channel`, `assets/brand/avatar.png`, then `./make-video brand build --force` |
-| Voice, music, language | `config.json → voices`, `music`; `meta.audio_langs` (`["en"]` for one language, or `--no-dub`) |
-| Resolution | `config.json → render.scale`: `1` = 1080p, `4/3` = 2560x1440, `2` = 4K (`WHYLOOP_RENDER_SCALE=1` for one run) |
-| Pronunciation | `pronunciation.json` (Vietnamese), `pronunciation.en.json` (English); hear a line with `./make-video say "..."` |
-| A first draft by AI | Claude Code: `/make-video <topic>` (rules in `CLAUDE.md`) |
+| `./make-video check <episode>` | Validate the script, estimate length, warn about layout and pronunciation |
+| `./make-video lint <episode> [--png]` | Render the end of every beat and report overlapping or clipped text |
+| `./make-video render <episode> [--mode demo] [--voice V] [--music M] [--theme T] [--no-dub]` | Full pipeline to `out/<tag>.mp4` (+ `.vi.m4a`) |
+| `./make-video say "text" [--voice V]` | Hear how a line is pronounced |
+| `./make-video voice add <audio> --name N` · `list` · `remove` | Clone and manage Vietnamese voices |
+| `./make-video brand build [--force]` · `status` | Build or inspect the cached intro / outro |
+| `./make-video assets search <words> [--remote]` · `add` · `list` · `sync` | Licence-filtered icon library |
+| `./make-video book ingest <file> --slug S --title T` · `page` | Import a reference book |
+| `./make-video catalog` · `publish <episode> --url U` | Episode list and status |
+| `./make-video youtube auth` · `status` · `upload <episode> [--dry-run]` · `resume` · `public` · `captions` · `delete` | Publish with the YouTube Data API |
+| `python3 scripts/captions.py <episode>` | `captions.en.srt` + `captions.vi.srt` from the real timing |
 
-**Weak computer or cloud.** The heavy steps are music generation (ACE-Step, wants a GPU or Apple Silicon), the Vietnamese dub
-(VieNeu) and frame rendering. On a weak machine: use your own music file instead of generating it, add `--no-dub`, and render
-small and light:
+Full manual with every option (Vietnamese): [docs/USAGE.md](docs/USAGE.md).
+</details>
 
-```bash
-WHYLOOP_RENDER_SCALE=1 WHYLOOP_RENDER_CONCURRENCY=2 ./make-video render <episode> --voice "Hải Đăng" --music <name> --no-dub
+**Render time** (M4 Pro, 48 GB): intro + outro first build ≈ 20 s · 30-second demo ≈ 1 to 2 min · full 5-minute video ≈ 3.5 to 5.5 min.
+
+---
+
+## 🔧 Configuration
+
+Everything lives in [`config.json`](config.json); environment variables override the render settings for one run.
+
+| Key | Default | What it controls |
+|---|---|---|
+| `theme` | `spectrum` | Look of every scene (`--theme` overrides) |
+| `render.scale` | `4/3` → 2560×1440 | `1` = 1080p, `2` = 4K. Must be exactly one of these |
+| `render.concurrency` / `render.gl` | `10` / `angle` | Remotion processes and GL backend |
+| `default_voice`, `voices`, `voice_mixes` | `Khang Mix` | Vietnamese voices and voice blends (`Khang Mix` is the author's own; use `Hải Đăng`) |
+| `languages.en.voices` | `am_michael`, `af_heart` | English Kokoro voice paired with each Vietnamese voice |
+| `music`, `music_offset_db`, `target_lufs` | 6 tracks, `8`, `-16` | Music beds, music level under the voice, loudness |
+| `beat_gap_sec`, `pad_sec`, `fps` | `0.45`, `0.6`, `30` | Pause after a beat, after a scene, frame rate |
+| `channel` | WhyLoop | Name, tagline, font, avatar, intro / outro lines |
+
+| Environment variable | Example | Effect |
+|---|---|---|
+| `WHYLOOP_RENDER_SCALE` | `1` | Render at 1080p for this run |
+| `WHYLOOP_RENDER_CONCURRENCY` | `2` | Fewer Remotion processes on a small machine |
+| `WHYLOOP_RENDER_GL` | `swangle` | Software GL when there is no GPU |
+
+To make it yours (topic, look, channel, voice, languages) see **[docs/CUSTOMIZE.md](docs/CUSTOMIZE.md)**.
+
+---
+
+## 📁 Project Structure
+
+```text
+whyloop/
+├── make-video                 # CLI entry point
+├── config.json                # Voices, music, timing, render, theme, channel, languages
+├── pronunciation*.json        # Pronunciation fixes (Vietnamese, English)
+├── scripts/                   # Python engine
+│   ├── make_video.py          #   orchestrator: check · lint · render · brand · say · voice
+│   ├── lint_props.py          #   script → fixed-length timeline for the linter
+│   ├── lint_frames.mjs        #   headless Chrome stills + element boxes per beat
+│   ├── lint_report.py         #   boxes → overlap / off-screen problems
+│   ├── kokoro_tts.py          #   English TTS worker
+│   ├── gen_music.py           #   ACE-Step music generator
+│   ├── captions.py            #   SRT captions from real timing
+│   ├── youtube.py             #   upload, resume, captions, playlist
+│   └── setup.sh               #   reinstall everything not in git
+├── src/                       # Remotion app (TypeScript + React)
+│   ├── Root.tsx               #   compositions: Main, Thumbnail, sheets, Promo
+│   ├── Video.tsx              #   scene timeline, backdrop, brand tag
+│   ├── diagram.tsx            #   DiagramScene: beats, edges, camera, lint probe
+│   ├── math.tsx               #   plot, equation, stat, table
+│   ├── mascot.tsx · icons.tsx #   characters · icons
+│   ├── theme.ts               #   9 themes, fonts
+│   └── Thumbnail.tsx          #   metaphor-scene thumbnails
+├── templates/                 # 10 starter scripts
+├── examples/hello-whyloop/    # runnable bilingual example
+├── assets/                    # brand, 752-icon library, sound effects
+├── docs/                      # USAGE, CUSTOMIZE, demo generator, images
+├── .claude/skills/            # /make-video and /plan-series
+└── CLAUDE.md                  # rules the AI assistant follows
 ```
 
-`check` and `lint` are cheap: fix the layout first, render last. On a rented Linux machine (untested by me) install `ffmpeg`,
-`espeak-ng`, Node 20+, `uv` and Chrome's system libraries, skip `scripts/setup.sh` if you do not want ACE-Step and VieNeu, set
-`WHYLOOP_RENDER_GL=swangle` when there is no GPU, and render there while you write scripts on your laptop.
-Remotion Lambda / Cloud Run are not wired into this pipeline.
+Generated, not in git: `out/` (videos, review images), `public/` (staged audio and icons), `tools/` (third-party models).
+Episode content (`series/`) and book material (`books/`) stay out of this public repo.
 
-Full guide with the script format, themes, voices, a cloud recipe and troubleshooting: **[docs/CUSTOMIZE.md](docs/CUSTOMIZE.md)**.
+---
 
-## How AI was used
+## 🚧 Limitations
 
-The episodes are written and rendered with Claude Code, driven by project skills (`.claude/skills/`) and the rules in
-`CLAUDE.md`. The engineering decisions (data-driven scripts, pixel-level lint, bilingual dub fitting) are mine; the
-assistant executes them under those rules.
+- Vector animation only: no live-action footage and no AI-generated images.
+- Real narration length differs from the estimate by about 10 to 15%, and TTS pronunciation is not guaranteed (fix words in `pronunciation*.json`).
+- The Vietnamese preset voices have open licence questions, noted in [LICENSES.md](LICENSES.md).
+- Remotion Lambda / Cloud Run are not wired in: rendering is local.
 
-## Limits
+---
 
-Visuals are vector animation only, with no live-action footage or AI-generated images. Narration length varies by
-10-15% from the estimate, and TTS pronunciation is not guaranteed. The Vietnamese preset voices have licence questions
-noted in [LICENSES.md](LICENSES.md).
+## 👤 Author
 
-## Licence
+**Nguyen Nhat Khang** · GitHub [@FluteInTheRain](https://github.com/FluteInTheRain) ·
+YouTube [WhyLoop](https://www.youtube.com/channel/UCxnTeZD7YM3adHAdMTf2kpQ)
 
-The source code is MIT-licensed ([LICENSE](LICENSE)). Not covered by it: the WhyLoop name, the mascot Bít and `assets/brand/`
-(all rights reserved); the third-party icons in `assets/library/` (each set keeps its own licence, see
-`assets/library/ATTRIBUTION.md`); and the tools the project builds on (Remotion, VieNeu-TTS, ACE-Step, Kokoro, ffmpeg).
-Remotion has its own terms for larger companies. Details: [LICENSES.md](LICENSES.md).
+---
 
-## Credits
+## 📜 License & Credits
 
-Content follows *An Introduction to Statistical Learning* (James, Witten, Hastie, Tibshirani; Springer, 2013), re-written
-with original examples. Third-party tools and licences: see [LICENSES.md](LICENSES.md).
+Code: **MIT** ([LICENSE](LICENSE)). Not covered: the WhyLoop name, the mascot Bít and `assets/brand/` (all rights reserved), third-party
+icons in `assets/library/` (own licences, see [ATTRIBUTION.md](assets/library/ATTRIBUTION.md)). Details: [LICENSES.md](LICENSES.md).
+Content follows *An Introduction to Statistical Learning* (James, Witten, Hastie, Tibshirani; Springer, 2013), re-written with original
+examples and synthetic data. Built on Remotion, Kokoro-82M, VieNeu-TTS, ACE-Step and FFmpeg.
+
+---
+<div align="center">
+  <sub>Built by Nguyen Nhat Khang • <i>Ask why. Then ask again.</i></sub>
+</div>
